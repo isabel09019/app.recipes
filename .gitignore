@@ -60,3 +60,12 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Segredos locais do app (token do Notion)
+FoundationFinalProject/Secrets.plist
+
+# Arquivos locais
+.DS_Store
+
+# Credenciais
+Secrets.swift
