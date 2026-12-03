@@ -1,72 +1,5 @@
 import SwiftUI
 
-
-struct Recipe: Identifiable, Hashable {
-    let id: String
-    let name: String
-    let subtitle: String
-    let minutes: Int
-    let servings: Int
-    let ingredients: [String]
-    let steps: [String]
-    let icon: String
-    var photoAsset: String? = nil
-
-    func matches(_ query: String) -> Bool {
-        let words = query.split(whereSeparator: { $0.isWhitespace })
-        if words.isEmpty { return true }
-
-        let searchableText = ([name, subtitle] + ingredients).joined(separator: " ")
-
-        return words.allSatisfy {
-            searchableText.localizedStandardContains(String($0))
-        }
-    }
-}
-
-
-enum SampleRecipes {
-    static let all: [Recipe] = []
-}
-
-
-private enum Palette {
-    static let background = Color.white
-    static let paper = Color(red: 0.95, green: 0.95, blue: 0.97)
-    static let orange = Color(red: 1.0, green: 0.53, blue: 0.12)
-    static let paleOrange = Color(red: 1.0, green: 0.93, blue: 0.87)
-    static let ink = Color.black
-    static let muted = Color.gray
-}
-
-
-private enum FavoriteRecipes {
-    static func decode(_ raw: String) -> Set<String> {
-        guard let data = raw.data(using: .utf8),
-              let array = try? JSONDecoder().decode([String].self, from: data) else {
-            return []
-        }
-
-        return Set(array)
-    }
-
-    static func toggle(_ id: String, in raw: inout String) {
-        var current = decode(raw)
-
-        if current.contains(id) {
-            current.remove(id)
-        } else {
-            current.insert(id)
-        }
-
-        if let data = try? JSONEncoder().encode(Array(current)),
-           let encoded = String(data: data, encoding: .utf8) {
-            raw = encoded
-        }
-    }
-}
-
-
 struct RecipeHome: View {
 
     @State private var selectedTab = 0
@@ -90,7 +23,9 @@ struct RecipeHome: View {
 
     private var filteredRecipes: [Recipe] {
         recipes.filter { recipe in
-            let matchesCategory = selectedCategory == nil || recipe.subtitle == selectedCategory
+            let matchesCategory = selectedCategory == nil
+                || recipe.categories.contains(selectedCategory ?? "")
+                || (recipe.categories.isEmpty && recipe.subtitle == selectedCategory)
             let matchesQuery = recipe.matches(searchText)
             return matchesCategory && matchesQuery
         }
@@ -110,10 +45,10 @@ struct RecipeHome: View {
                 favoritesScreen
             }
             .tabItem {
-                Label("Favoritos", systemImage: "heart.fill")
+                Label("Favoritos", systemImage: "bookmark.fill")
             }
             .tag(1)
-        }
+        } 
         .tint(Palette.orange)
     }
 
@@ -203,7 +138,7 @@ struct RecipeHome: View {
                     emptyState(
                         title: "Nenhum favorito salvo",
                         message: "Suas receitas favoritas aparecerão aqui.",
-                        icon: "heart"
+                        icon: "bookmark"
                     )
                     .padding(.top, 16)
                 } else {
@@ -218,42 +153,46 @@ struct RecipeHome: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.background)
-        .navigationTitle("Favoritos")
+        .navigationTitle("Salvas")
     }
 
-    
     private func recipeCard(_ recipe: Recipe) -> some View {
-        HStack(spacing: 15) {
-            Image(systemName: recipe.icon)
-                .font(.system(size: 24))
-                .foregroundStyle(Palette.orange)
-                .frame(width: 60, height: 60)
-                .background(
-                    Palette.paleOrange,
-                    in: RoundedRectangle(cornerRadius: 16)
-                )
+        NavigationLink {
+            RecipeDetailView(recipe: recipe)
+        } label: {
+            HStack(spacing: 15) {
+                Image(systemName: recipe.icon)
+                    .font(.system(size: 24))
+                    .foregroundStyle(Palette.orange)
+                    .frame(width: 60, height: 60)
+                    .background(
+                        Palette.paleOrange,
+                        in: RoundedRectangle(cornerRadius: 16)
+                    )
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(recipe.name)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Palette.ink)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(recipe.name)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(Palette.ink)
+ 
+                    Text("\(recipe.subtitle) • \(recipe.minutes) min")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Palette.muted)
+                }
 
-                Text("\(recipe.subtitle) • \(recipe.minutes) min")
-                    .font(.system(size: 15))
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(Palette.muted)
             }
-
-            Spacer()
-
-            Image(systemName: "chevron.right")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(Palette.muted)
+            .padding(16)
+            .background(
+                Palette.paper,
+                in: RoundedRectangle(cornerRadius: 22)
+            )
         }
-        .padding(16)
-        .background(
-            Palette.paper,
-            in: RoundedRectangle(cornerRadius: 22)
-        )
+        .buttonStyle(.plain)
     }
 
     
@@ -284,8 +223,4 @@ struct RecipeHome: View {
             in: RoundedRectangle(cornerRadius: 22)
         )
     }
-}
-
-#Preview {
-    RecipeHome()
 }
