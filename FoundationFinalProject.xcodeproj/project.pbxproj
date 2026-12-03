@@ -6,16 +6,12 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		DC5CB773309CFDDD00FF1824 /* Notion in Frameworks */ = {isa = PBXBuildFile; productRef = DC5CB772309CFDDD00FF1824 /* Notion */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXFileReference section */
 		DC5CB763309CFD2E00FF1824 /* FoundationFinalProject.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FoundationFinalProject.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		DC5CB765309CFD2E00FF1824 /* FoundationFinalProject */ = {
+		2208EE1A30C1F3C20078080B /* FoundationFinalProject */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = FoundationFinalProject;
 			sourceTree = "<group>";
@@ -27,7 +23,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				DC5CB773309CFDDD00FF1824 /* Notion in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -37,7 +32,7 @@
 		DC5CB75A309CFD2E00FF1824 = {
 			isa = PBXGroup;
 			children = (
-				DC5CB765309CFD2E00FF1824 /* FoundationFinalProject */,
+				2208EE1A30C1F3C20078080B /* FoundationFinalProject */,
 				DC5CB764309CFD2E00FF1824 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -66,12 +61,9 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				DC5CB765309CFD2E00FF1824 /* FoundationFinalProject */,
+				2208EE1A30C1F3C20078080B /* FoundationFinalProject */,
 			);
 			name = FoundationFinalProject;
-			packageProductDependencies = (
-				DC5CB772309CFDDD00FF1824 /* Notion */,
-			);
 			productName = FoundationFinalProject;
 			productReference = DC5CB763309CFD2E00FF1824 /* FoundationFinalProject.app */;
 			productType = "com.apple.product-type.application";
@@ -99,9 +91,6 @@
 				Base,
 			);
 			mainGroup = DC5CB75A309CFD2E00FF1824;
-			packageReferences = (
-				DC5CB771309CFDDD00FF1824 /* XCRemoteSwiftPackageReference "swift-notion" */,
-			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = DC5CB764309CFD2E00FF1824 /* Products */;
 			projectDirPath = "";
@@ -267,7 +256,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -300,7 +289,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -340,25 +329,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		DC5CB771309CFDDD00FF1824 /* XCRemoteSwiftPackageReference "swift-notion" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/mateusrodriguesxyz/swift-notion";
-			requirement = {
-				branch = main;
-				kind = branch;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		DC5CB772309CFDDD00FF1824 /* Notion */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = DC5CB771309CFDDD00FF1824 /* XCRemoteSwiftPackageReference "swift-notion" */;
-			productName = Notion;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = DC5CB75B309CFD2E00FF1824 /* Project object */;
 }
