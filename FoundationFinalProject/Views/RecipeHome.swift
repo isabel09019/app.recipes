@@ -5,11 +5,12 @@ struct RecipeHome: View {
     @State private var selectedTab = 0
     @State private var selectedCategory: String? = nil
     @State private var searchText = ""
+    @State private var store = ReceitasStore()
 
     @AppStorage("recipe.favoriteIDs")
     private var storedFavorites = "[]"
 
-    private let recipes = SampleRecipes.all
+    private var recipes: [Recipe] { store.receitas }
 
     private let categories = [
         "Café da manhã",
@@ -45,11 +46,12 @@ struct RecipeHome: View {
                 favoritesScreen
             }
             .tabItem {
-                Label("Favoritos", systemImage: "bookmark.fill")
+                Label("Salvas", systemImage: "bookmark.fill")
             }
             .tag(1)
         } 
         .tint(Palette.orange)
+        .task { await store.carregar() }
     }
 
 
@@ -95,7 +97,20 @@ struct RecipeHome: View {
                     .foregroundStyle(Palette.ink)
                     .padding(.top, 28)
 
-                if filteredRecipes.isEmpty {
+                if store.estaCarregando && recipes.isEmpty {
+                    ProgressView("Carregando receitas...")
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 32)
+                } else if let erro = store.erro, recipes.isEmpty {
+                    emptyState(title: "Não foi possível carregar", message: erro, icon: "exclamationmark.triangle")
+                        .padding(.top, 16)
+                    Button("Tentar novamente") {
+                        Task { await store.carregar(forcar: true) }
+                    }
+                    .foregroundStyle(Palette.orange)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 12)
+                } else if filteredRecipes.isEmpty {
                     let isSearching = !searchText.trimmingCharacters(in: .whitespaces).isEmpty
 
                     emptyState(
@@ -134,18 +149,27 @@ struct RecipeHome: View {
         return ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
 
-                if favorites.isEmpty {
+                if store.estaCarregando && recipes.isEmpty {
+                    ProgressView("Carregando receitas salvas...")
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 32)
+                } else if let erro = store.erro, recipes.isEmpty {
+                    emptyState(title: "Não foi possível carregar", message: erro, icon: "exclamationmark.triangle")
+                        .padding(.top, 16)
+                } else if favorites.isEmpty {
                     emptyState(
-                        title: "Nenhum favorito salvo",
-                        message: "Suas receitas favoritas aparecerão aqui.",
+                        title: "Nenhuma receita salva",
+                        message: "Toque no marcador de uma receita para salvá-la aqui.",
                         icon: "bookmark"
                     )
                     .padding(.top, 16)
                 } else {
-                    ForEach(favorites) { recipe in
-                        recipeCard(recipe)
-                            .padding(.top, 16)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                        ForEach(favorites) { recipe in
+                            recipeCard(recipe, compact: true)
+                        }
                     }
+                    .padding(.top, 16)
                 }
             }
             .padding(.horizontal, 20)
@@ -156,43 +180,71 @@ struct RecipeHome: View {
         .navigationTitle("Salvas")
     }
 
-    private func recipeCard(_ recipe: Recipe) -> some View {
-        NavigationLink {
-            RecipeDetailView(recipe: recipe)
-        } label: {
-            HStack(spacing: 15) {
-                Image(systemName: recipe.icon)
-                    .font(.system(size: 24))
-                    .foregroundStyle(Palette.orange)
-                    .frame(width: 60, height: 60)
-                    .background(
-                        Palette.paleOrange,
-                        in: RoundedRectangle(cornerRadius: 16)
-                    )
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(recipe.name)
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Palette.ink)
- 
-                    Text("\(recipe.subtitle) • \(recipe.minutes) min")
-                        .font(.system(size: 15))
-                        .foregroundStyle(Palette.muted)
+    @ViewBuilder
+    private func recipeCard(_ recipe: Recipe, compact: Bool = false) -> some View {
+        if compact {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Image(systemName: recipe.icon)
+                        .font(.system(size: 22))
+                        .foregroundStyle(Palette.orange)
+                        .frame(width: 48, height: 48)
+                        .background(Palette.paleOrange, in: RoundedRectangle(cornerRadius: 14))
+                    Spacer(minLength: 0)
+                    FavoriteButton(recipeID: recipe.id)
                 }
 
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(Palette.muted)
+                NavigationLink {
+                    RecipeDetailView(recipe: recipe)
+                } label: {
+                    recipeCardText(recipe, compact: true)
+                }
+                .buttonStyle(.plain)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+            .padding(12)
+            .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
+        } else {
+            HStack(spacing: 15) {
+                NavigationLink {
+                    RecipeDetailView(recipe: recipe)
+                } label: {
+                    HStack(spacing: 15) {
+                        Image(systemName: recipe.icon)
+                            .font(.system(size: 24))
+                            .foregroundStyle(Palette.orange)
+                            .frame(width: 60, height: 60)
+                            .background(Palette.paleOrange, in: RoundedRectangle(cornerRadius: 16))
+                        recipeCardText(recipe)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(Palette.muted)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                FavoriteButton(recipeID: recipe.id)
             }
             .padding(16)
-            .background(
-                Palette.paper,
-                in: RoundedRectangle(cornerRadius: 22)
-            )
+            .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
         }
-        .buttonStyle(.plain)
+    }
+
+    private func recipeCardText(_ recipe: Recipe, compact: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(recipe.name)
+                .font(.system(size: compact ? 16 : 18, weight: .semibold))
+                .foregroundStyle(Palette.ink)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text("\(recipe.subtitle) • \(recipe.minutes) min")
+                .font(.system(size: compact ? 13 : 15))
+                .foregroundStyle(Palette.muted)
+                .lineLimit(compact ? 2 : 1)
+        }
     }
 
     

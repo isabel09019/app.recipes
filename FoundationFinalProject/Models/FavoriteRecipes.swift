@@ -19,10 +19,32 @@ enum FavoriteRecipes {
             current.insert(id)
         }
 
-        if let data = try? JSONEncoder().encode(Array(current)),
+        if let data = try? JSONEncoder().encode(Array(current.sorted())),
            let encoded = String(data: data, encoding: .utf8) {
             raw = encoded
         }
+    }
+}
+
+struct FavoriteButton: View {
+    let recipeID: String
+
+    @AppStorage("recipe.favoriteIDs") private var storedFavorites = "[]"
+
+    private var isSaved: Bool { FavoriteRecipes.decode(storedFavorites).contains(recipeID) }
+
+    var body: some View {
+        Button {
+            FavoriteRecipes.toggle(recipeID, in: &storedFavorites)
+        } label: {
+            Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Palette.orange)
+                .frame(width: 40, height: 40)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isSaved ? "Remover das salvas" : "Salvar receita")
     }
 }
 

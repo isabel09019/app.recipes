@@ -25,3 +25,14 @@ struct Receita: Identifiable, Hashable, Sendable {
         }
     }
 }
+
+extension Recipe {
+    init(_ receita: Receita) {
+        self.init(
+            id: receita.id, name: receita.name, subtitle: receita.subtitle,
+            minutes: receita.minutes, servings: receita.servings,
+            ingredients: receita.ingredients, steps: receita.steps, icon: receita.icon,
+            photoAsset: receita.photoAsset, categories: receita.tags
+        )
+    }
+}

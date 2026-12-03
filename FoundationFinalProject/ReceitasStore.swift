@@ -3,7 +3,7 @@ import Observation
 
 @Observable
 final class ReceitasStore {
-    private(set) var receitas: [Receita] = []
+    private(set) var receitas: [Recipe] = []
     private(set) var estaCarregando = false
     private(set) var erro: String?
     private var jaCarregou = false
@@ -15,7 +15,7 @@ final class ReceitasStore {
         defer { estaCarregando = false }
         do {
             let api = try NotionReceitasAPI()
-            receitas = try await api.buscarReceitas().map(\.recipe)
+            receitas = try await api.buscarReceitas().map { Recipe($0.recipe) }
             jaCarregou = true
         } catch {
             erro = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
