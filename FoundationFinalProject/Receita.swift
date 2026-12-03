@@ -1,7 +1,7 @@
 import Foundation
 
 /// Modelo de domínio usado pelas telas. A camada de UI só consome isso.
-struct Recipe: Identifiable, Hashable, Sendable {
+struct Receita: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
     let subtitle: String

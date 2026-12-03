@@ -3,7 +3,7 @@ import Observation
 
 @Observable
 final class ReceitasStore {
-    private(set) var receitas: [Recipe] = []
+    private(set) var receitas: [Receita] = []
     private(set) var estaCarregando = false
     private(set) var erro: String?
     private var jaCarregou = false
@@ -24,8 +24,8 @@ final class ReceitasStore {
 }
 
 private extension ReceitaNotion {
-    var recipe: Recipe {
-        Recipe(
+    var recipe: Receita {
+        Receita(
             id: id, name: titulo, subtitle: categorias.first ?? "Receita",
             minutes: tempo ?? 0, servings: porcoes ?? 0,
             ingredients: linhas(ingredientes),
