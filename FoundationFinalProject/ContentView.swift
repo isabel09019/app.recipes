@@ -1,11 +1,5 @@
 import SwiftUI
 
 struct ContentView: View {
-    var body: some View {
-        RecipeHome()
-    }
-}
-
-#Preview {
-    ContentView()
+    var body: some View { RecipeHome() }
 }
