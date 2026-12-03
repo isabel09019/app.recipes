@@ -1,46 +1,27 @@
-//import SwiftData
-//
-//@Model
-//final class Receita {
-//    @Attribute(.unique) var id: String
-//    var titulo: String
-//    var descricao: String
-//    var informacaoNutricional: String
-//    var imagemURL: String?
-//    var tempoPreparo: Int?
-//    var porcoes: Int?
-//    var calorias: Int?
-//    var ingredientes: [String]
-//    var passosPreparo: [String]
-//    var isSalvo: Bool
-//
-//    var categorias: [Categoria] = []
-//
-//    init(
-//        id: String,
-//        titulo: String,
-//        descricao: String = "",
-//        informacaoNutricional: String = "",
-//        imagemURL: String? = nil,
-//        tempoPreparo: Int? = nil,
-//        porcoes: Int? = nil,
-//        calorias: Int? = nil,
-//        ingredientes: [String] = [],
-//        passosPreparo: [String] = [],
-//        isSalvo: Bool = false,
-//        categorias: [Categoria] = []
-//    ) {
-//        self.id = id
-//        self.titulo = titulo
-//        self.descricao = descricao
-//        self.informacaoNutricional = informacaoNutricional
-//        self.imagemURL = imagemURL
-//        self.tempoPreparo = tempoPreparo
-//        self.porcoes = porcoes
-//        self.calorias = calorias
-//        self.ingredientes = ingredientes
-//        self.passosPreparo = passosPreparo
-//        self.isSalvo = isSalvo
-//        self.categorias = categorias
-//    }
-//}
+import Foundation
+
+/// Modelo de domínio usado pelas telas. A camada de UI só consome isso.
+struct Recipe: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
+    let subtitle: String
+    let minutes: Int
+    let servings: Int
+    let ingredients: [String]
+    let steps: [String]
+    let icon: String
+    var photoAsset: String? = nil
+    var tags: [String] = []
+    var summary: String = ""
+    var nutrition: String = ""
+    var photoURL: URL? = nil
+
+    func matches(_ query: String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return true }
+        let texto = ([name, subtitle, summary] + tags + ingredients).joined(separator: " ")
+        return q.split(whereSeparator: \.isWhitespace).allSatisfy {
+            texto.localizedStandardContains(String($0))
+        }
+    }
+}

@@ -1,79 +1,55 @@
-//import Foundation
-//import Observation
-//import SwiftData
-//
-///// Busca no Notion e atualiza a cópia local usada pelas telas.
-//@MainActor
-//@Observable
-//final class ReceitasStore {
-//    private(set) var estaCarregando = false
-//    private(set) var erro: String?
-//
-//    private let api = NotionReceitasAPI()
-//
-//    func atualizar(context: ModelContext) async {
-//        estaCarregando = true
-//        erro = nil
-//        defer { estaCarregando = false }
-//
-//        do {
-//            let remotas = try await api.buscarReceitas()
-//            var receitasLocais = Dictionary(
-//                uniqueKeysWithValues: try context.fetch(FetchDescriptor<Receita>()).map { ($0.id, $0) }
-//            )
-//            var categoriasLocais = Dictionary(
-//                uniqueKeysWithValues: try context.fetch(FetchDescriptor<Categoria>()).map { (chave($0.nome), $0) }
-//            )
-//
-//            for remota in remotas {
-//                let categorias = remota.categorias.map { nome -> Categoria in
-//                    let id = chave(nome)
-//                    if let existente = categoriasLocais[id] { return existente }
-//                    let nova = Categoria(id: id, nome: nome)
-//                    context.insert(nova)
-//                    categoriasLocais[id] = nova
-//                    return nova
-//                }
-//                let campos = (
-//                    descricao: remota.descricao,
-//                    nutricao: remota.nutricao,
-//                    ingredientes: dividirIngredientes(remota.ingredientes),
-//                    categorias: categorias
-//                )
-//
-//                if let receita = receitasLocais[remota.id] {
-//                    receita.titulo = remota.titulo
-//                    receita.descricao = campos.descricao
-//                    receita.informacaoNutricional = campos.nutricao
-//                    receita.ingredientes = campos.ingredientes
-//                    receita.categorias = campos.categorias
-//                } else {
-//                    let receita = Receita(
-//                        id: remota.id,
-//                        titulo: remota.titulo,
-//                        descricao: campos.descricao,
-//                        informacaoNutricional: campos.nutricao,
-//                        ingredientes: campos.ingredientes,
-//                        categorias: campos.categorias
-//                    )
-//                    context.insert(receita)
-//                    receitasLocais[remota.id] = receita
-//                }
-//            }
-//            try context.save()
-//        } catch {
-//            erro = error.localizedDescription
-//        }
-//    }
-//
-//    private func dividirIngredientes(_ texto: String) -> [String] {
-//        texto.split(whereSeparator: { $0.isNewline || $0 == ";" })
-//            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-//            .filter { !$0.isEmpty }
-//    }
-//
-//    private func chave(_ texto: String) -> String {
-//        texto.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
-//            .trimmingCharacters(in: .whitespacesAndNewlines)
-//    }
-//}
+import Foundation
+import Observation
+
+@Observable
+final class ReceitasStore {
+    private(set) var receitas: [Recipe] = []
+    private(set) var estaCarregando = false
+    private(set) var erro: String?
+    private var jaCarregou = false
+
+    @MainActor
+    func carregar(forcar: Bool = false) async {
+        guard forcar || !jaCarregou else { return }
+        estaCarregando = true; erro = nil
+        defer { estaCarregando = false }
+        do {
+            let api = try NotionReceitasAPI()
+            receitas = try await api.buscarReceitas().map(\.recipe)
+            jaCarregou = true
+        } catch {
+            erro = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+}
+
+private extension ReceitaNotion {
+    var recipe: Recipe {
+        Recipe(
+            id: id, name: titulo, subtitle: categorias.first ?? "Receita",
+            minutes: tempo ?? 0, servings: porcoes ?? 0,
+            ingredients: linhas(ingredientes),
+            steps: linhas(preparo).map { $0.replacingOccurrences(of: #"^\d+[.)\-]\s*"#, with: "", options: .regularExpression) },
+            icon: icone(categorias), tags: categorias,
+            summary: descricao, nutrition: nutricao, photoURL: imagemURL
+        )
+    }
+
+    func linhas(_ t: String) -> [String] {
+        t.split(whereSeparator: \.isNewline).map {
+            $0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: #"^[-•*·]\s*"#, with: "", options: .regularExpression)
+        }.filter { !$0.isEmpty }
+    }
+
+    func icone(_ cats: [String]) -> String {
+        let c = cats.map { $0.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current) }
+        if c.contains(where: { $0.contains("cafe") || $0.contains("manha") }) { return "sun.max" }
+        if c.contains(where: { $0.contains("almoco") }) { return "fork.knife" }
+        if c.contains(where: { $0.contains("jantar") }) { return "moon.stars" }
+        if c.contains(where: { $0.contains("lanche") }) { return "carrot" }
+        if c.contains(where: { $0.contains("sobremesa") || $0.contains("doce") }) { return "birthday.cake" }
+        if c.contains(where: { $0.contains("bebida") || $0.contains("suco") }) { return "cup.and.saucer" }
+        if c.contains(where: { $0.contains("salada") || $0.contains("vegetar") || $0.contains("vegan") }) { return "leaf" }
+        return "fork.knife"
+    }
+}
