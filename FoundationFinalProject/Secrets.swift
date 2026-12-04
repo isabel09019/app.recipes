@@ -21,9 +21,9 @@ enum Secrets {
         let bruto = ambiente
 #endif
 
-        let valor = bruto?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let valor = bruto.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        return (valor?.isEmpty == false) ? valor : nil
+        return (valor.isEmpty == false) ? valor : nil
     }
 
     /// ID da data source da base Receitas no Notion.
