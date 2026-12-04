@@ -1,7 +1,7 @@
 import Foundation
 
 /// Modelo de domínio usado pelas telas. A camada de UI só consome isso.
-struct Recipe: Identifiable, Hashable, Sendable {
+struct Receita: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
     let subtitle: String
@@ -23,5 +23,16 @@ struct Recipe: Identifiable, Hashable, Sendable {
         return q.split(whereSeparator: \.isWhitespace).allSatisfy {
             texto.localizedStandardContains(String($0))
         }
+    }
+}
+
+extension Recipe {
+    init(_ receita: Receita) {
+        self.init(
+            id: receita.id, name: receita.name, subtitle: receita.subtitle,
+            minutes: receita.minutes, servings: receita.servings,
+            ingredients: receita.ingredients, steps: receita.steps, icon: receita.icon,
+            photoAsset: receita.photoAsset, categories: receita.tags
+        )
     }
 }

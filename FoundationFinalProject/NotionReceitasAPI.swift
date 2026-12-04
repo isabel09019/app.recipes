@@ -39,26 +39,56 @@ actor NotionReceitasAPI {
     }
     
     func buscarReceitas() async throws -> [ReceitaNotion] {
+        let filtros = try await filtrosDePropriedades()
         var receitas: [ReceitaNotion] = []
         var cursor: String?
         repeat {
             var body: [String: Any] = ["page_size": 100]
             if let cursor { body["start_cursor"] = cursor }
-            let json = try await post("data_sources/\(dataSourceID)/query", body: body)
-            let paginas = json["results"] as? [[String: Any]] ?? []
+            let json = try await request("POST", "data_sources/\(dataSourceID)/query", body: body, queryItems: filtros)
+            guard let paginas = json["results"] as? [[String: Any]] else {
+                throw ErroNotion.respostaInvalida
+            }
             receitas += paginas.compactMap(converter)
-            cursor = (json["has_more"] as? Bool == true) ? json["next_cursor"] as? String : nil
+            if json["has_more"] as? Bool == true {
+                guard let proximoCursor = json["next_cursor"] as? String else {
+                    throw ErroNotion.respostaInvalida
+                }
+                cursor = proximoCursor
+            } else {
+                cursor = nil
+            }
         } while cursor != nil
         return receitas
     }
+
+    private func filtrosDePropriedades() async throws -> [URLQueryItem] {
+        let json = try await request("GET", "data_sources/\(dataSourceID)")
+        guard let propriedades = json["properties"] as? [String: [String: Any]] else {
+            throw ErroNotion.respostaInvalida
+        }
+        let campos = Set(["Nome", "Descrição", "Informação nutricional", "Ingredientes", "Modo de preparo", "Categorias", "Categoria", "Tempo (min)", "Porções", "Imagem"])
+        let filtros = propriedades.compactMap { nome, propriedade -> URLQueryItem? in
+            guard propriedade["type"] as? String == "title" || campos.contains(nome),
+                  let id = propriedade["id"] as? String else { return nil }
+            return URLQueryItem(name: "filter_properties", value: id)
+        }
+        guard !filtros.isEmpty else { throw ErroNotion.respostaInvalida }
+        return filtros
+    }
     
-    private func post(_ path: String, body: [String: Any]) async throws -> [String: Any] {
-        var req = URLRequest(url: URL(string: "https://api.notion.com/v1/" + path)!)
-        req.httpMethod = "POST"
+    private func request(_ method: String, _ path: String, body: [String: Any]? = nil, queryItems: [URLQueryItem] = []) async throws -> [String: Any] {
+        guard var components = URLComponents(string: "https://api.notion.com/v1/" + path) else {
+            throw ErroNotion.respostaInvalida
+        }
+        components.queryItems = queryItems.isEmpty ? nil : queryItems
+        guard let url = components.url else { throw ErroNotion.respostaInvalida }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        req.setValue("2026-03-11", forHTTPHeaderField: "Notion-Version")
+        req.setValue("2026-12-01", forHTTPHeaderField: "Notion-Version")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        if let body { req.httpBody = try JSONSerialization.data(withJSONObject: body) }
         let (data, resp) = try await session.data(for: req)
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
@@ -72,7 +102,9 @@ actor NotionReceitasAPI {
     private func converter(_ pagina: [String: Any]) -> ReceitaNotion? {
         guard let id = pagina["id"] as? String,
               let p = pagina["properties"] as? [String: Any] else { return nil }
-        let titulo = texto(p["Nome"])
+        let titulo = texto(p["Nome"] ?? p.values.first {
+            ($0 as? [String: Any])?["title"] != nil
+        })
         guard !titulo.isEmpty else { return nil }
         let cats = selecao(p["Categorias"]); let cat = cats.isEmpty ? selecao(p["Categoria"]) : cats
         return ReceitaNotion(

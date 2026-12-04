@@ -15,7 +15,7 @@ final class ReceitasStore {
         defer { estaCarregando = false }
         do {
             let api = try NotionReceitasAPI()
-            receitas = try await api.buscarReceitas().map(\.recipe)
+            receitas = try await api.buscarReceitas().map { Recipe($0.recipe) }
             jaCarregou = true
         } catch {
             erro = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -24,8 +24,8 @@ final class ReceitasStore {
 }
 
 private extension ReceitaNotion {
-    var recipe: Recipe {
-        Recipe(
+    var recipe: Receita {
+        Receita(
             id: id, name: titulo, subtitle: categorias.first ?? "Receita",
             minutes: tempo ?? 0, servings: porcoes ?? 0,
             ingredients: linhas(ingredientes),
