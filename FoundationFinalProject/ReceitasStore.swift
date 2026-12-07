@@ -12,7 +12,7 @@ final class ReceitasStore {
 
     init() {
         do {
-            salvas = try SalvosStore.carregar()
+            salvas = try SalvosStore.carregar().filter(RecipeAppVisibility.isVisible)
         } catch {
             erroSalvas = "Não foi possível ler as receitas salvas: \(error.localizedDescription)"
         }
@@ -25,7 +25,9 @@ final class ReceitasStore {
         defer { estaCarregando = false }
         do {
             let api = try NotionReceitasAPI()
-            receitas = try await api.buscarReceitas().map(\.recipe)
+            receitas = try await api.buscarReceitas()
+                .map(\.recipe)
+                .filter(RecipeAppVisibility.isVisible)
             jaCarregou = true
         } catch {
             erro = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -39,6 +41,7 @@ final class ReceitasStore {
 
     @MainActor
     func alternarSalva(_ recipe: Recipe) {
+        guard RecipeAppVisibility.isVisible(recipe) else { return }
         var novas = salvas
         if let indice = novas.firstIndex(where: { $0.id == recipe.id }) {
             novas.remove(at: indice)
@@ -52,6 +55,16 @@ final class ReceitasStore {
         } catch {
             erroSalvas = "Não foi possível atualizar as salvas: \(error.localizedDescription)"
         }
+    }
+}
+
+private enum RecipeAppVisibility {
+    private static let hiddenNotionIDs: Set<String> = [
+        "42a139d6-6571-80a9-8243-dfe053d14733" // Pé de galinha: ocultada apenas no app.
+    ]
+
+    static func isVisible(_ recipe: Recipe) -> Bool {
+        !hiddenNotionIDs.contains(recipe.id)
     }
 }
 

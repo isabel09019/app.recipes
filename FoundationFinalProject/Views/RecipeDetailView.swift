@@ -40,24 +40,16 @@ struct RecipeDetailView: View {
                     }
                 }
 
-                section(title: "Modo de preparo") {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach(Array(recipe.steps.enumerated()), id: \.offset) { offset, text in
-                            HStack(alignment: .top, spacing: 12) {
-                                Text("\(offset + 1)")
-                                    .font(.system(size: 14, weight: .bold))
-                                    .foregroundStyle(Palette.orange)
-                                    .frame(width: 28, height: 28)
-                                    .background(Palette.paleOrange, in: Circle())
-
-                                Text(text)
-                                    .font(.system(size: 16))
-                                    .foregroundStyle(Palette.ink)
-                                    .padding(.top, 4)
-                            }
-                        }
+                if !recipe.nutrition.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    section(title: "Informação nutricional") {
+                        Text(recipe.nutrition)
+                            .font(.system(size: 15))
+                            .lineSpacing(4)
+                            .foregroundStyle(Palette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)

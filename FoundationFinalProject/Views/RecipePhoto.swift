@@ -18,7 +18,6 @@ enum RecipePhotoCatalog {
         "42a139d6-6571-80bf-bcea-c454528401ac": "RecipeGrilledFish",
         "42a139d6-6571-8049-9593-e9d5d1ad2d16": "RecipeStuffedEggplant",
         "42a139d6-6571-8060-aac1-f3a5e932a5be": "RecipeSoyFritters",
-        "42a139d6-6571-80a9-8243-dfe053d14733": "RecipeChickenFeetStew",
         "42a139d6-6571-80cd-ac35-ccbb3c434a20": "RecipeBananaChocolateCake",
         "42a139d6-6571-809b-b1d9-db741d40ace8": "RecipeCauliflowerCasserole",
         "42a139d6-6571-800d-8aea-fde3a31696d8": "RecipeCouscousPancake",
@@ -59,12 +58,6 @@ enum RecipePhotoCatalog {
             author: "Wagaung", licenseName: "CC BY-SA 3.0",
             sourceURL: "https://commons.wikimedia.org/wiki/File:Twice_fried_tofu.jpg",
             licenseURL: "https://creativecommons.org/licenses/by-sa/3.0/"
-        ),
-        "RecipeChickenFeetStew": .init(
-            assetName: "RecipeChickenFeetStew", photoTitle: "Chicken feet 2024.jpg",
-            author: "Roderick Suñaz Sumalinog", licenseName: "CC BY-SA 4.0",
-            sourceURL: "https://commons.wikimedia.org/wiki/File:Chicken_feet_2024.jpg",
-            licenseURL: "https://creativecommons.org/licenses/by-sa/4.0/"
         ),
         "RecipeBananaChocolateCake": .init(
             assetName: "RecipeBananaChocolateCake", photoTitle: "Banana and chocolate cake.jpg",

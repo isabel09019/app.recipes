@@ -10,7 +10,14 @@ struct RecipePhotoCreditsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.bottom, 4)
 
+                sectionTitle("Pratos finalizados")
                 ForEach(RecipePhotoCatalog.allCredits) { credit in
+                    creditRow(credit)
+                }
+
+                sectionTitle("Etapas de preparo")
+                    .padding(.top, 10)
+                ForEach(RecipeStepPhotoCatalog.allCredits) { credit in
                     creditRow(credit)
                 }
             }
@@ -19,6 +26,13 @@ struct RecipePhotoCreditsView: View {
         .background(Palette.background)
         .navigationTitle("Créditos das fotos")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 18, weight: .semibold))
+            .foregroundStyle(Palette.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func creditRow(_ credit: RecipePhotoCredit) -> some View {

@@ -120,10 +120,12 @@ struct RecipeHome: View {
                     )
                     .padding(.top, 16)
                 } else {
-                    ForEach(filteredRecipes) { recipe in
-                        recipeCard(recipe)
-                            .padding(.top, 16)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                        ForEach(filteredRecipes) { recipe in
+                            recipeCard(recipe, compact: true)
+                        }
                     }
+                    .padding(.top, 16)
                 }
             }
             .padding(.horizontal, 20)
@@ -163,7 +165,7 @@ struct RecipeHome: View {
                 if store.salvas.isEmpty {
                     emptyState(
                         title: "Nenhuma receita salva",
-                        message: "Toque no marcador de uma receita para salvá-la aqui.",
+                        message: "Abra uma receita e toque no marcador para salvá-la aqui.",
                         icon: "bookmark"
                     )
                     .padding(.top, 16)
@@ -197,50 +199,40 @@ struct RecipeHome: View {
     @ViewBuilder
     private func recipeCard(_ recipe: Recipe, compact: Bool = false) -> some View {
         if compact {
-            VStack(alignment: .leading, spacing: 10) {
-                ZStack(alignment: .topTrailing) {
+            NavigationLink {
+                RecipeDetailView(recipe: recipe)
+            } label: {
+                VStack(alignment: .leading, spacing: 10) {
                     RecipePhoto(recipe: recipe)
                         .frame(height: 96)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
 
-                    FavoriteButton(recipe: recipe)
-                        .background(.regularMaterial, in: Circle())
-                        .padding(6)
-                }
-
-                NavigationLink {
-                    RecipeDetailView(recipe: recipe)
-                } label: {
                     recipeCardText(recipe, compact: true)
                 }
-                .buttonStyle(.plain)
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, minHeight: 164, alignment: .topLeading)
+                .padding(10)
+                .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
             }
-            .frame(maxWidth: .infinity, minHeight: 164, alignment: .topLeading)
-            .padding(10)
-            .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
+            .buttonStyle(.plain)
         } else {
-            HStack(spacing: 15) {
-                NavigationLink {
-                    RecipeDetailView(recipe: recipe)
-                } label: {
-                    HStack(spacing: 15) {
-                        RecipePhoto(recipe: recipe)
-                            .frame(width: 72, height: 72)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                        recipeCardText(recipe)
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(Palette.muted)
-                    }
-                    .contentShape(Rectangle())
+            NavigationLink {
+                RecipeDetailView(recipe: recipe)
+            } label: {
+                HStack(spacing: 15) {
+                    RecipePhoto(recipe: recipe)
+                        .frame(width: 72, height: 72)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                    recipeCardText(recipe)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(Palette.muted)
                 }
-                .buttonStyle(.plain)
-                FavoriteButton(recipe: recipe)
+                .contentShape(Rectangle())
+                .padding(16)
+                .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
             }
-            .padding(16)
-            .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
+            .buttonStyle(.plain)
         }
     }
 
