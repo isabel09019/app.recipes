@@ -17,7 +17,7 @@ struct RecipeStepsView: View {
         return recipe.steps.enumerated().map { offset, text in
             RecipeStep(
                 id: "\(recipe.id)-\(offset)",
-                title: "Passo \(offset + 1)",
+                title: "Etapa \(offset + 1)",
                 text: text,
                 minutes: nil
             )
@@ -56,41 +56,85 @@ struct RecipeStepsView: View {
         VStack(alignment: .leading, spacing: 0) {
             header
 
-            Spacer(minLength: 24)
-
-            VStack(alignment: .leading, spacing: 16) {
-                Text(step.title)
-                    .font(.system(size: 13, weight: .bold))
-                    .tracking(1.2)
-                    .textCase(.uppercase)
-                    .foregroundStyle(Palette.orange)
-
-                Text(step.text)
-                    .font(.system(size: 30, weight: .bold))
-                    .foregroundStyle(Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Button {
-                    showIngredients = true
-                } label: {
-                    Label("Ver ingredientes", systemImage: "list.bullet")
-                        .font(.system(size: 15, weight: .semibold))
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(step.title)
+                        .font(.system(size: 13, weight: .bold))
+                        .tracking(1.2)
+                        .textCase(.uppercase)
                         .foregroundStyle(Palette.orange)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .background(Palette.paleOrange, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 4)
-            }
 
-            Spacer()
+                    if let assetName = RecipeStepPhotoCatalog.assetName(
+                        for: recipe,
+                        stepIndex: index,
+                        stepText: step.text
+                    ) {
+                        stepPhoto(assetName: assetName)
+                    }
+
+                    Text(step.text)
+                        .font(.system(size: 20, weight: .medium))
+                        .lineSpacing(5)
+                        .foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Button {
+                        showIngredients = true
+                    } label: {
+                        Label("Ver ingredientes", systemImage: "list.bullet")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Palette.orange)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .background(Palette.paleOrange, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 20)
+            }
+            .id(step.id)
 
             footer
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)
         .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
+    private func stepPhoto(assetName: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Image(assetName)
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity)
+                .frame(height: 220)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .accessibilityLabel("Fotografia do preparo desta etapa")
+
+            if let credit = RecipeStepPhotoCatalog.credit(forAssetName: assetName) {
+                HStack(spacing: 5) {
+                    Text("Foto: \(credit.author)")
+                        .foregroundStyle(Palette.muted)
+                    Text("·")
+                        .foregroundStyle(Palette.muted)
+                    if let licenseURL = URL(string: credit.licenseURL) {
+                        Link(credit.licenseName, destination: licenseURL)
+                    } else {
+                        Text(credit.licenseName)
+                    }
+                    if let sourceURL = URL(string: credit.sourceURL) {
+                        Link("Origem", destination: sourceURL)
+                    }
+                }
+                .font(.system(size: 11, weight: .medium))
+                .tint(Palette.orange)
+                .lineLimit(2)
+            }
+        }
     }
 
     private var header: some View {

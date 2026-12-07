@@ -7,9 +7,6 @@ struct RecipeHome: View {
     @State private var searchText = ""
     @State private var store = ReceitasStore()
 
-    @AppStorage("recipe.favoriteIDs")
-    private var storedFavorites = "[]"
-
     private var recipes: [Recipe] { store.receitas }
 
     private let categories = [
@@ -51,13 +48,14 @@ struct RecipeHome: View {
             .tag(1)
         } 
         .tint(Palette.orange)
+        .environment(store)
         .task { await store.carregar() }
     }
 
 
     private var catalogScreen: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
+            LazyVStack(alignment: .leading, spacing: 0) {
 
                 Text("Categorias")
                     .font(.system(size: 20, weight: .semibold))
@@ -122,10 +120,12 @@ struct RecipeHome: View {
                     )
                     .padding(.top, 16)
                 } else {
-                    ForEach(filteredRecipes) { recipe in
-                        recipeCard(recipe)
-                            .padding(.top, 16)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                        ForEach(filteredRecipes) { recipe in
+                            recipeCard(recipe, compact: true)
+                        }
                     }
+                    .padding(.top, 16)
                 }
             }
             .padding(.horizontal, 20)
@@ -139,33 +139,39 @@ struct RecipeHome: View {
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Buscar receitas ou ingredientes"
         )
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    RecipePhotoCreditsView()
+                } label: {
+                    Image(systemName: "photo")
+                }
+                .accessibilityLabel("Créditos das fotos")
+            }
+        }
     }
 
  
     private var favoritesScreen: some View {
-        let ids = FavoriteRecipes.decode(storedFavorites)
-        let favorites = recipes.filter { ids.contains($0.id) }
+        ScrollView(showsIndicators: false) {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if let erro = store.erroSalvas {
+                    Text(erro)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.red)
+                        .padding(.top, 12)
+                }
 
-        return ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-
-                if store.estaCarregando && recipes.isEmpty {
-                    ProgressView("Carregando receitas salvas...")
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 32)
-                } else if let erro = store.erro, recipes.isEmpty {
-                    emptyState(title: "Não foi possível carregar", message: erro, icon: "exclamationmark.triangle")
-                        .padding(.top, 16)
-                } else if favorites.isEmpty {
+                if store.salvas.isEmpty {
                     emptyState(
                         title: "Nenhuma receita salva",
-                        message: "Toque no marcador de uma receita para salvá-la aqui.",
+                        message: "Abra uma receita e toque no marcador para salvá-la aqui.",
                         icon: "bookmark"
                     )
                     .padding(.top, 16)
                 } else {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                        ForEach(favorites) { recipe in
+                        ForEach(store.salvas) { recipe in
                             recipeCard(recipe, compact: true)
                         }
                     }
@@ -178,57 +184,55 @@ struct RecipeHome: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.background)
         .navigationTitle("Salvas")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    RecipePhotoCreditsView()
+                } label: {
+                    Image(systemName: "photo")
+                }
+                .accessibilityLabel("Créditos das fotos")
+            }
+        }
     }
 
     @ViewBuilder
     private func recipeCard(_ recipe: Recipe, compact: Bool = false) -> some View {
         if compact {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Image(systemName: recipe.icon)
-                        .font(.system(size: 22))
-                        .foregroundStyle(Palette.orange)
-                        .frame(width: 48, height: 48)
-                        .background(Palette.paleOrange, in: RoundedRectangle(cornerRadius: 14))
-                    Spacer(minLength: 0)
-                    FavoriteButton(recipeID: recipe.id)
-                }
+            NavigationLink {
+                RecipeDetailView(recipe: recipe)
+            } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    RecipePhoto(recipe: recipe)
+                        .frame(height: 96)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
 
-                NavigationLink {
-                    RecipeDetailView(recipe: recipe)
-                } label: {
                     recipeCardText(recipe, compact: true)
                 }
-                .buttonStyle(.plain)
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, minHeight: 164, alignment: .topLeading)
+                .padding(10)
+                .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
             }
-            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-            .padding(12)
-            .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
+            .buttonStyle(.plain)
         } else {
-            HStack(spacing: 15) {
-                NavigationLink {
-                    RecipeDetailView(recipe: recipe)
-                } label: {
-                    HStack(spacing: 15) {
-                        Image(systemName: recipe.icon)
-                            .font(.system(size: 24))
-                            .foregroundStyle(Palette.orange)
-                            .frame(width: 60, height: 60)
-                            .background(Palette.paleOrange, in: RoundedRectangle(cornerRadius: 16))
-                        recipeCardText(recipe)
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(Palette.muted)
-                    }
-                    .contentShape(Rectangle())
+            NavigationLink {
+                RecipeDetailView(recipe: recipe)
+            } label: {
+                HStack(spacing: 15) {
+                    RecipePhoto(recipe: recipe)
+                        .frame(width: 72, height: 72)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                    recipeCardText(recipe)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(Palette.muted)
                 }
-                .buttonStyle(.plain)
-                FavoriteButton(recipeID: recipe.id)
+                .contentShape(Rectangle())
+                .padding(16)
+                .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
             }
-            .padding(16)
-            .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
+            .buttonStyle(.plain)
         }
     }
 
