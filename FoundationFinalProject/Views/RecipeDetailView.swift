@@ -89,7 +89,7 @@ struct RecipeDetailView: View {
             }
 
             Spacer()
-            FavoriteButton(recipeID: recipe.id)
+            FavoriteButton(recipe: recipe)
         }
         .padding(16)
         .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))

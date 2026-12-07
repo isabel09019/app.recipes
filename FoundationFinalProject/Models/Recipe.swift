@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-struct Recipe: Identifiable, Hashable, Sendable {
+struct Recipe: Identifiable, Hashable, Sendable, Codable {
     let id: String
     let name: String
     let subtitle: String
@@ -25,7 +25,7 @@ struct Recipe: Identifiable, Hashable, Sendable {
     }
 }
 
-struct RecipeStep: Identifiable, Hashable, Sendable {
+struct RecipeStep: Identifiable, Hashable, Sendable, Codable {
     let id: String
     let title: String
     let text: String

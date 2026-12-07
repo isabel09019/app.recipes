@@ -4,9 +4,19 @@ import Observation
 @Observable
 final class ReceitasStore {
     private(set) var receitas: [Recipe] = []
+    private(set) var salvas: [Recipe] = []
     private(set) var estaCarregando = false
     private(set) var erro: String?
+    private(set) var erroSalvas: String?
     private var jaCarregou = false
+
+    init() {
+        do {
+            salvas = try SalvosStore.carregar()
+        } catch {
+            erroSalvas = "Não foi possível ler as receitas salvas: \(error.localizedDescription)"
+        }
+    }
 
     @MainActor
     func carregar(forcar: Bool = false) async {
@@ -20,6 +30,49 @@ final class ReceitasStore {
         } catch {
             erro = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
+    }
+
+    @MainActor
+    func estaSalva(_ id: String) -> Bool {
+        salvas.contains { $0.id == id }
+    }
+
+    @MainActor
+    func alternarSalva(_ recipe: Recipe) {
+        var novas = salvas
+        if let indice = novas.firstIndex(where: { $0.id == recipe.id }) {
+            novas.remove(at: indice)
+        } else {
+            novas.insert(recipe, at: 0)
+        }
+        do {
+            try SalvosStore.salvar(novas)
+            salvas = novas
+            erroSalvas = nil
+        } catch {
+            erroSalvas = "Não foi possível atualizar as salvas: \(error.localizedDescription)"
+        }
+    }
+}
+
+private enum SalvosStore {
+    private static let url: URL = {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("salvas.json")
+    }()
+
+    static func carregar() throws -> [Recipe] {
+        guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+        return try JSONDecoder().decode([Recipe].self, from: Data(contentsOf: url))
+    }
+
+    static func salvar(_ receitas: [Recipe]) throws {
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        let dados = try JSONEncoder().encode(receitas)
+        try dados.write(to: url, options: [.atomic, .completeFileProtection])
     }
 }
 
@@ -35,21 +88,24 @@ private extension ReceitaNotion {
         )
     }
 
-    func linhas(_ t: String) -> [String] {
-        t.split(whereSeparator: \.isNewline).map {
-            $0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: #"^[-•*·]\s*"#, with: "", options: .regularExpression)
+    func linhas(_ texto: String) -> [String] {
+        texto.split(whereSeparator: \.isNewline).map {
+            $0.trimmingCharacters(in: .whitespaces)
+                .replacingOccurrences(of: #"^[-•*·]\s*"#, with: "", options: .regularExpression)
         }.filter { !$0.isEmpty }
     }
 
-    func icone(_ cats: [String]) -> String {
-        let c = cats.map { $0.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current) }
-        if c.contains(where: { $0.contains("cafe") || $0.contains("manha") }) { return "sun.max" }
-        if c.contains(where: { $0.contains("almoco") }) { return "fork.knife" }
-        if c.contains(where: { $0.contains("jantar") }) { return "moon.stars" }
-        if c.contains(where: { $0.contains("lanche") }) { return "carrot" }
-        if c.contains(where: { $0.contains("sobremesa") || $0.contains("doce") }) { return "birthday.cake" }
-        if c.contains(where: { $0.contains("bebida") || $0.contains("suco") }) { return "cup.and.saucer" }
-        if c.contains(where: { $0.contains("salada") || $0.contains("vegetar") || $0.contains("vegan") }) { return "leaf" }
+    func icone(_ categorias: [String]) -> String {
+        let normalizadas = categorias.map {
+            $0.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        }
+        if normalizadas.contains(where: { $0.contains("cafe") || $0.contains("manha") }) { return "sun.max" }
+        if normalizadas.contains(where: { $0.contains("almoco") }) { return "fork.knife" }
+        if normalizadas.contains(where: { $0.contains("jantar") }) { return "moon.stars" }
+        if normalizadas.contains(where: { $0.contains("lanche") }) { return "carrot" }
+        if normalizadas.contains(where: { $0.contains("sobremesa") || $0.contains("doce") }) { return "birthday.cake" }
+        if normalizadas.contains(where: { $0.contains("bebida") || $0.contains("suco") }) { return "cup.and.saucer" }
+        if normalizadas.contains(where: { $0.contains("salada") || $0.contains("vegetar") || $0.contains("vegan") }) { return "leaf" }
         return "fork.knife"
     }
 }

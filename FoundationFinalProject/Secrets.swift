@@ -1,23 +1,14 @@
-//
-//  Secrets.swift
-//  FoundationFinalProject
-//
-//  Created by User on 03/12/26.
-//
-
-
 import Foundation
 
 enum Secrets {
-
-    /// Lê o token local configurado no Scheme de execução.
-    nonisolated static var notionToken: String? {
-        let token = ProcessInfo.processInfo.environment["NOTION_TOKEN"]?
+    /// Token lido apenas do ambiente de execução (scheme local, não compartilhado).
+    /// Nunca embutir no bundle: builds distribuídos precisam de proxy/serverless.
+    static var notionToken: String? {
+        let valor = ProcessInfo.processInfo.environment["NOTION_TOKEN"]?
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return token?.isEmpty == false ? token : nil
+        return valor?.isEmpty == false ? valor : nil
     }
 
-    /// ID da data source da base Receitas no Notion.
-    nonisolated static let receitasDataSourceID =
-        "410139d6-6571-802d-a1e4-000b5230b0e0"
+    /// ID da data source da base Receitas no Notion (não é segredo).
+    static let receitasDataSourceID = "410139d6-6571-802d-a1e4-000b5230b0e0"
 }

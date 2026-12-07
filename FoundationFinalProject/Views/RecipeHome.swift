@@ -7,9 +7,6 @@ struct RecipeHome: View {
     @State private var searchText = ""
     @State private var store = ReceitasStore()
 
-    @AppStorage("recipe.favoriteIDs")
-    private var storedFavorites = "[]"
-
     private var recipes: [Recipe] { store.receitas }
 
     private let categories = [
@@ -51,6 +48,7 @@ struct RecipeHome: View {
             .tag(1)
         } 
         .tint(Palette.orange)
+        .environment(store)
         .task { await store.carregar() }
     }
 
@@ -143,20 +141,16 @@ struct RecipeHome: View {
 
  
     private var favoritesScreen: some View {
-        let ids = FavoriteRecipes.decode(storedFavorites)
-        let favorites = recipes.filter { ids.contains($0.id) }
-
-        return ScrollView(showsIndicators: false) {
+        ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
+                if let erro = store.erroSalvas {
+                    Text(erro)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.red)
+                        .padding(.top, 12)
+                }
 
-                if store.estaCarregando && recipes.isEmpty {
-                    ProgressView("Carregando receitas salvas...")
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 32)
-                } else if let erro = store.erro, recipes.isEmpty {
-                    emptyState(title: "Não foi possível carregar", message: erro, icon: "exclamationmark.triangle")
-                        .padding(.top, 16)
-                } else if favorites.isEmpty {
+                if store.salvas.isEmpty {
                     emptyState(
                         title: "Nenhuma receita salva",
                         message: "Toque no marcador de uma receita para salvá-la aqui.",
@@ -165,7 +159,7 @@ struct RecipeHome: View {
                     .padding(.top, 16)
                 } else {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                        ForEach(favorites) { recipe in
+                        ForEach(store.salvas) { recipe in
                             recipeCard(recipe, compact: true)
                         }
                     }
@@ -191,7 +185,7 @@ struct RecipeHome: View {
                         .frame(width: 48, height: 48)
                         .background(Palette.paleOrange, in: RoundedRectangle(cornerRadius: 14))
                     Spacer(minLength: 0)
-                    FavoriteButton(recipeID: recipe.id)
+                    FavoriteButton(recipe: recipe)
                 }
 
                 NavigationLink {
@@ -225,7 +219,7 @@ struct RecipeHome: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                FavoriteButton(recipeID: recipe.id)
+                FavoriteButton(recipe: recipe)
             }
             .padding(16)
             .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
