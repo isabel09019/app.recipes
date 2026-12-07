@@ -15,7 +15,7 @@ final class ReceitasStore {
         defer { estaCarregando = false }
         do {
             let api = try NotionReceitasAPI()
-            receitas = try await api.buscarReceitas().map { Recipe($0.recipe) }
+            receitas = try await api.buscarReceitas().map(\.recipe)
             jaCarregou = true
         } catch {
             erro = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -24,13 +24,13 @@ final class ReceitasStore {
 }
 
 private extension ReceitaNotion {
-    var recipe: Receita {
-        Receita(
+    var recipe: Recipe {
+        Recipe(
             id: id, name: titulo, subtitle: categorias.first ?? "Receita",
             minutes: tempo ?? 0, servings: porcoes ?? 0,
             ingredients: linhas(ingredientes),
             steps: linhas(preparo).map { $0.replacingOccurrences(of: #"^\d+[.)\-]\s*"#, with: "", options: .regularExpression) },
-            icon: icone(categorias), tags: categorias,
+            icon: icone(categorias), categories: categorias,
             summary: descricao, nutrition: nutricao, photoURL: imagemURL
         )
     }
