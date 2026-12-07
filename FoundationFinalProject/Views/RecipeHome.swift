@@ -55,7 +55,7 @@ struct RecipeHome: View {
 
     private var catalogScreen: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
+            LazyVStack(alignment: .leading, spacing: 0) {
 
                 Text("Categorias")
                     .font(.system(size: 20, weight: .semibold))
@@ -137,12 +137,22 @@ struct RecipeHome: View {
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Buscar receitas ou ingredientes"
         )
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    RecipePhotoCreditsView()
+                } label: {
+                    Image(systemName: "photo")
+                }
+                .accessibilityLabel("Créditos das fotos")
+            }
+        }
     }
 
  
     private var favoritesScreen: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 if let erro = store.erroSalvas {
                     Text(erro)
                         .font(.system(size: 13))
@@ -172,20 +182,30 @@ struct RecipeHome: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.background)
         .navigationTitle("Salvas")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    RecipePhotoCreditsView()
+                } label: {
+                    Image(systemName: "photo")
+                }
+                .accessibilityLabel("Créditos das fotos")
+            }
+        }
     }
 
     @ViewBuilder
     private func recipeCard(_ recipe: Recipe, compact: Bool = false) -> some View {
         if compact {
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Image(systemName: recipe.icon)
-                        .font(.system(size: 22))
-                        .foregroundStyle(Palette.orange)
-                        .frame(width: 48, height: 48)
-                        .background(Palette.paleOrange, in: RoundedRectangle(cornerRadius: 14))
-                    Spacer(minLength: 0)
+                ZStack(alignment: .topTrailing) {
+                    RecipePhoto(recipe: recipe)
+                        .frame(height: 96)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+
                     FavoriteButton(recipe: recipe)
+                        .background(.regularMaterial, in: Circle())
+                        .padding(6)
                 }
 
                 NavigationLink {
@@ -196,8 +216,8 @@ struct RecipeHome: View {
                 .buttonStyle(.plain)
                 Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 164, alignment: .topLeading)
+            .padding(10)
             .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
         } else {
             HStack(spacing: 15) {
@@ -205,11 +225,9 @@ struct RecipeHome: View {
                     RecipeDetailView(recipe: recipe)
                 } label: {
                     HStack(spacing: 15) {
-                        Image(systemName: recipe.icon)
-                            .font(.system(size: 24))
-                            .foregroundStyle(Palette.orange)
-                            .frame(width: 60, height: 60)
-                            .background(Palette.paleOrange, in: RoundedRectangle(cornerRadius: 16))
+                        RecipePhoto(recipe: recipe)
+                            .frame(width: 72, height: 72)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
                         recipeCardText(recipe)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
